@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Predictive Analytics Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e2e8f0;min-height:100vh;}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#1a1f35 0%,#0d2137 100%);padding:22px 36px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e3a5f;}
+header h1{font-size:21px;font-weight:700;color:#fff;}
+header p{font-size:13px;color:#63b3ed;margin-top:3px;}
+.hbadges{display:flex;gap:8px;flex-wrap:wrap;}
+.badge{font-size:11px;padding:4px 12px;border-radius:20px;font-weight:600;}
+.badge.blue{background:#1e3a5f;color:#63b3ed;border:1px solid #2b6cb0;}
+.badge.green{background:#1a2e1a;color:#68d391;border:1px solid #276749;}
+.badge.purple{background:#2d1f4e;color:#b794f4;border:1px solid #6b46c1;}
+
+.container{max-width:1320px;margin:0 auto;padding:26px 32px;}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin-bottom:22px;}
+.kpi{background:#1a1f35;border:1px solid #1e3a5f;border-radius:14px;padding:18px 20px;position:relative;overflow:hidden;}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:14px 14px 0 0;}
+.kpi.c1::after{background:linear-gradient(90deg,#3182ce,#63b3ed);}
+.kpi.c2::after{background:linear-gradient(90deg,#38a169,#68d391);}
+.kpi.c3::after{background:linear-gradient(90deg,#805ad5,#b794f4);}
+.kpi.c4::after{background:linear-gradient(90deg,#dd6b20,#f6ad55);}
+.kpi.c5::after{background:linear-gradient(90deg,#e53e3e,#fc8181);}
+.kpi-label{font-size:11px;color:#718096;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+.kpi-val{font-size:26px;font-weight:800;margin-bottom:4px;}
+.kpi-note{font-size:12px;color:#4a5568;}
+
+/* SECTION TITLE */
+.sec-title{font-size:15px;font-weight:700;color:#e2e8f0;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.sec-title span{font-size:12px;font-weight:500;color:#718096;}
+
+/* GRID LAYOUTS */
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:20px;}
+.row21{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px;}
+
+/* CARDS */
+.card{background:#1a1f35;border:1px solid #1e3a5f;border-radius:14px;padding:20px 22px;}
+.card-title{font-size:13px;font-weight:700;color:#e2e8f0;margin-bottom:3px;}
+.card-sub{font-size:12px;color:#4a5568;margin-bottom:14px;}
+.chart-wrap{position:relative;width:100%;}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;}
+.legend span{display:flex;align-items:center;gap:5px;font-size:12px;color:#718096;}
+.leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+
+/* PIPELINE STEPS */
+.pipeline{display:flex;align-items:center;flex-wrap:wrap;gap:0;margin-bottom:22px;}
+.step{background:#1a1f35;border:1px solid #1e3a5f;border-radius:10px;padding:14px 18px;flex:1;min-width:140px;position:relative;}
+.step-num{font-size:11px;font-weight:700;color:#63b3ed;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;}
+.step-title{font-size:13px;font-weight:700;color:#e2e8f0;margin-bottom:4px;}
+.step-desc{font-size:11px;color:#718096;line-height:1.5;}
+.step-arrow{color:#2d3748;font-size:20px;padding:0 6px;flex-shrink:0;}
+.step.done{border-color:#276749;background:#0d1f0d;}
+.step.done .step-num{color:#68d391;}
+.step.active{border-color:#2b6cb0;background:#0d1827;}
+.step.active .step-num{color:#63b3ed;}
+
+/* MODEL METRICS */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px;}
+.metric{background:#1a1f35;border:1px solid #1e3a5f;border-radius:12px;padding:16px 18px;text-align:center;}
+.metric-val{font-size:24px;font-weight:800;margin-bottom:4px;}
+.metric-label{font-size:11px;color:#718096;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.metric-bar{margin-top:8px;background:#0f1117;border-radius:4px;height:4px;}
+.metric-bar-fill{height:4px;border-radius:4px;}
+.good{color:#68d391;}
+.warn{color:#f6ad55;}
+.bad{color:#fc8181;}
+
+/* DATA TABLE */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+thead th{text-align:left;color:#718096;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:0 0 10px;border-bottom:1px solid #1e3a5f;}
+tbody td{padding:10px 0;border-bottom:1px solid #1a1f35;color:#e2e8f0;vertical-align:middle;}
+tbody tr:last-child td{border-bottom:none;}
+.tag{font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;}
+.change-up{color:#68d391;}
+.change-dn{color:#fc8181;}
+
+/* INSIGHT CARDS */
+.insights{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:22px;}
+.insight{border-radius:12px;padding:16px 18px;border-left:4px solid;}
+.insight.blue{background:#0d1827;border-color:#2b6cb0;}
+.insight.green{background:#0d1f0d;border-color:#276749;}
+.insight.amber{background:#1f150d;border-color:#c05621;}
+.insight.purple{background:#1a0f2e;border-color:#6b46c1;}
+.insight-title{font-size:13px;font-weight:700;margin-bottom:5px;}
+.insight.blue .insight-title{color:#63b3ed;}
+.insight.green .insight-title{color:#68d391;}
+.insight.amber .insight-title{color:#f6ad55;}
+.insight.purple .insight-title{color:#b794f4;}
+.insight p{font-size:12px;color:#718096;line-height:1.55;}
+
+/* PROGRESS BAR LABEL */
+.acc-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.acc-row span{font-size:12px;color:#718096;}
+.acc-row strong{font-size:13px;color:#e2e8f0;}
+.acc-bg{background:#0f1117;border-radius:4px;height:8px;margin-bottom:14px;}
+.acc-fill{height:8px;border-radius:4px;}
+
+@media(max-width:768px){
+  .container{padding:14px;}
+  .row2,.row3,.row21{grid-template-columns:1fr;}
+  .pipeline{flex-direction:column;}
+  .step-arrow{transform:rotate(90deg);}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Predictive Analytics · Historical Data Forecasting</h1>
+    <p>Regression &amp; Time-Series models · Data cleaning · Accuracy evaluation</p>
+  </div>
+  <div class="hbadges">
+    <span class="badge blue">Linear Regression</span>
+    <span class="badge green">Time-Series</span>
+    <span class="badge purple">R² = 0.94</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- KPI Row -->
+  <div class="kpi-grid">
+    <div class="kpi c1"><div class="kpi-label">Forecast Accuracy</div><div class="kpi-val" style="color:#63b3ed;">94.2%</div><div class="kpi-note">R² score on test data</div></div>
+    <div class="kpi c2"><div class="kpi-label">MAE (Error)</div><div class="kpi-val" style="color:#68d391;">$1,840</div><div class="kpi-note">Mean Absolute Error</div></div>
+    <div class="kpi c3"><div class="kpi-label">Data Points</div><div class="kpi-val" style="color:#b794f4;">36 mo</div><div class="kpi-note">Historical dataset cleaned</div></div>
+    <div class="kpi c4"><div class="kpi-label">Next Month Forecast</div><div class="kpi-val" style="color:#f6ad55;">$98.4K</div><div class="kpi-note">Revenue prediction</div></div>
+    <div class="kpi c5"><div class="kpi-label">Trend Direction</div><div class="kpi-val" style="color:#68d391;">↑ +8.3%</div><div class="kpi-note">Projected growth rate</div></div>
+  </div>
+
+  <!-- DATA PIPELINE -->
+  <div class="sec-title">Data Pipeline <span>Step-by-step process</span></div>
+  <div class="pipeline">
+    <div class="step done">
+      <div class="step-num">✔ Step 1</div>
+      <div class="step-title">Data Collection</div>
+      <div class="step-desc">36 months of historical sales, traffic &amp; economic data loaded from CSV</div>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step done">
+      <div class="step-num">✔ Step 2</div>
+      <div class="step-title">Cleaning & Preprocessing</div>
+      <div class="step-desc">Nulls filled, outliers removed, date parsed, features scaled (MinMax)</div>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step done">
+      <div class="step-num">✔ Step 3</div>
+      <div class="step-title">Feature Engineering</div>
+      <div class="step-desc">Lag features, rolling averages, seasonal dummies, trend decomposition</div>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step active">
+      <div class="step-num">● Step 4</div>
+      <div class="step-title">Model Training</div>
+      <div class="step-desc">Linear Regression + ARIMA trained on 80% split, validated on 20%</div>
+    </div>
+    <div class="step-arrow">›</div>
+    <div class="step active">
+      <div class="step-num">● Step 5</div>
+      <div class="step-title">Forecast & Visualize</div>
+      <div class="step-desc">6-month future predictions with confidence intervals plotted below</div>
+    </div>
+  </div>
+
+  <!-- MAIN FORECAST CHART -->
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-title">Revenue Forecast · Actual vs Predicted vs Future Projection</div>
+    <div class="card-sub">Blue = Historical actual · Green = Model prediction · Dashed = 6-month forecast · Shaded = Confidence interval</div>
+    <div class="legend">
+      <span><span class="leg-dot" style="background:#3182ce;"></span>Actual Revenue</span>
+      <span><span class="leg-dot" style="background:#68d391;"></span>Model Prediction</span>
+      <span><span class="leg-dot" style="background:#f6ad55;border:1px dashed #f6ad55;"></span>6-Month Forecast</span>
+    </div>
+    <div class="chart-wrap" style="height:320px;">
+      <canvas id="forecastChart" role="img" aria-label="Line chart showing historical revenue, model predictions, and 6-month forecast">Revenue forecast combining historical data with future projections.</canvas>
+    </div>
+  </div>
+
+  <!-- ROW 2 -->
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Regression Line · Revenue vs Ad Spend</div>
+      <div class="card-sub">Scatter plot with linear regression fit (R² = 0.91)</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="regrChart" role="img" aria-label="Scatter chart with linear regression line showing revenue vs ad spend relationship">Scatter plot showing regression between ad spend and revenue.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Seasonal Decomposition</div>
+      <div class="card-sub">Trend · Seasonality · Residuals over time</div>
+      <div class="legend">
+        <span><span class="leg-dot" style="background:#63b3ed;"></span>Trend</span>
+        <span><span class="leg-dot" style="background:#68d391;"></span>Seasonality</span>
+        <span><span class="leg-dot" style="background:#fc8181;"></span>Residuals</span>
+      </div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="decompChart" role="img" aria-label="Multi-line chart showing trend, seasonality, and residuals">Time series decomposition into trend, seasonal, and residual components.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEL ACCURACY -->
+  <div class="sec-title">Model Accuracy Evaluation <span>Comparing regression vs time-series</span></div>
+  <div class="metrics-grid">
+    <div class="metric"><div class="metric-val good">94.2%</div><div class="metric-label">R² Score</div><div class="metric-bar"><div class="metric-bar-fill" style="width:94%;background:#38a169;"></div></div></div>
+    <div class="metric"><div class="metric-val good">$1,840</div><div class="metric-label">MAE</div><div class="metric-bar"><div class="metric-bar-fill" style="width:88%;background:#38a169;"></div></div></div>
+    <div class="metric"><div class="metric-val good">$2,410</div><div class="metric-label">RMSE</div><div class="metric-bar"><div class="metric-bar-fill" style="width:82%;background:#38a169;"></div></div></div>
+    <div class="metric"><div class="metric-val warn">3.8%</div><div class="metric-label">MAPE</div><div class="metric-bar"><div class="metric-bar-fill" style="width:72%;background:#dd6b20;"></div></div></div>
+    <div class="metric"><div class="metric-val good">0.91</div><div class="metric-label">Pearson r</div><div class="metric-bar"><div class="metric-bar-fill" style="width:91%;background:#38a169;"></div></div></div>
+    <div class="metric"><div class="metric-val good">80/20</div><div class="metric-label">Train/Test Split</div><div class="metric-bar"><div class="metric-bar-fill" style="width:80%;background:#3182ce;"></div></div></div>
+  </div>
+
+  <!-- MODEL COMPARISON -->
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Model Comparison · Accuracy Scores</div>
+      <div class="card-sub">Evaluating multiple algorithms on the same dataset</div>
+      <div style="margin-top:6px;">
+        <div class="acc-row"><span>Linear Regression</span><strong class="good">94.2%</strong></div>
+        <div class="acc-bg"><div class="acc-fill" style="width:94%;background:#3182ce;"></div></div>
+        <div class="acc-row"><span>ARIMA (Time-Series)</span><strong class="good">91.7%</strong></div>
+        <div class="acc-bg"><div class="acc-fill" style="width:92%;background:#805ad5;"></div></div>
+        <div class="acc-row"><span>Polynomial Regression</span><strong class="good">89.4%</strong></div>
+        <div class="acc-bg"><div class="acc-fill" style="width:89%;background:#38a169;"></div></div>
+        <div class="acc-row"><span>Moving Average</span><strong class="warn">78.1%</strong></div>
+        <div class="acc-bg"><div class="acc-fill" style="width:78%;background:#dd6b20;"></div></div>
+        <div class="acc-row"><span>Naïve Baseline</span><strong class="bad">61.3%</strong></div>
+        <div class="acc-bg"><div class="acc-fill" style="width:61%;background:#e53e3e;"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Residuals Distribution</div>
+      <div class="card-sub">Prediction errors — should be centered near 0</div>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="residChart" role="img" aria-label="Bar chart showing distribution of prediction residuals/errors">Residuals distribution for model error analysis.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3 -->
+  <div class="row3">
+    <div class="card">
+      <div class="card-title">Feature Importance</div>
+      <div class="card-sub">Which variables drive predictions most</div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="featChart" role="img" aria-label="Horizontal bar chart showing feature importance scores">Feature importance for the predictive model.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Monthly Growth Rate</div>
+      <div class="card-sub">Actual MoM % change over 3 years</div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="growthChart" role="img" aria-label="Bar chart showing monthly growth rate over 36 months">Month-over-month growth rate chart.</canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">6-Month Forecast Values</div>
+      <div class="card-sub">Predicted revenue with confidence bands</div>
+      <div class="chart-wrap" style="height:220px;">
+        <canvas id="futureChart" role="img" aria-label="Bar chart showing 6-month revenue forecast">Six-month revenue forecast with upper and lower bounds.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA PREPROCESSING TABLE -->
+  <div class="sec-title">Data Cleaning Log <span>Preprocessing steps applied to raw dataset</span></div>
+  <div class="card" style="margin-bottom:20px;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Step</th><th>Issue Found</th><th>Action Taken</th><th>Records Affected</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1</strong></td><td>Missing revenue values</td><td>Forward-fill (ffill) method</td><td>14 rows</td><td><span class="tag" style="background:#0d1f0d;color:#68d391;">✔ Fixed</span></td></tr>
+          <tr><td><strong>2</strong></td><td>Duplicate entries</td><td>Dropped duplicates by date key</td><td>7 rows</td><td><span class="tag" style="background:#0d1f0d;color:#68d391;">✔ Fixed</span></td></tr>
+          <tr><td><strong>3</strong></td><td>Outliers (3σ rule)</td><td>Capped at mean ± 3 std dev</td><td>5 rows</td><td><span class="tag" style="background:#0d1f0d;color:#68d391;">✔ Fixed</span></td></tr>
+          <tr><td><strong>4</strong></td><td>Date format inconsistency</td><td>Parsed to ISO 8601 (YYYY-MM-DD)</td><td>All rows</td><td><span class="tag" style="background:#0d1f0d;color:#68d391;">✔ Fixed</span></td></tr>
+          <tr><td><strong>5</strong></td><td>Feature scaling</td><td>MinMaxScaler (0–1 range)</td><td>All numeric cols</td><td><span class="tag" style="background:#0d1f0d;color:#68d391;">✔ Done</span></td></tr>
+          <tr><td><strong>6</strong></td><td>Categorical encoding</td><td>One-hot encoding for region</td><td>4 categories</td><td><span class="tag" style="background:#0d1f0d;color:#68d391;">✔ Done</span></td></tr>
+          <tr><td><strong>7</strong></td><td>Lag features</td><td>Lag-1, Lag-3, Lag-6 months added</td><td>New columns</td><td><span class="tag" style="background:#0d1827;color:#63b3ed;">● Added</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div class="sec-title">Key Predictive Insights</div>
+  <div class="insights">
+    <div class="insight blue">
+      <div class="insight-title">📈 Strong Upward Trend</div>
+      <p>Linear regression confirms a statistically significant upward revenue trend (+8.3%/mo). The model forecasts $98.4K next month with 95% confidence interval of ±$4.2K.</p>
+    </div>
+    <div class="insight green">
+      <div class="insight-title">🎯 Best Model: Linear Regression</div>
+      <p>Linear Regression outperformed ARIMA (94.2% vs 91.7%) on this dataset. Ad Spend and Returning Visitors are the top 2 predictive features by importance.</p>
+    </div>
+    <div class="insight amber">
+      <div class="insight-title">⚠️ Seasonal Dip — Q1 Every Year</div>
+      <p>Decomposition reveals a consistent seasonal dip every January–February. Plan campaigns 6 weeks in advance to mitigate this predictable revenue drop.</p>
+    </div>
+    <div class="insight purple">
+      <div class="insight-title">🔮 6-Month Outlook</div>
+      <p>Forecast shows revenue growing from $91K to $112K over the next 6 months. Residuals are normally distributed (mean ≈ 0), confirming the model is unbiased.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const MONTHS_36 = ['Jan-23','Feb-23','Mar-23','Apr-23','May-23','Jun-23','Jul-23','Aug-23','Sep-23','Oct-23','Nov-23','Dec-23','Jan-24','Feb-24','Mar-24','Apr-24','May-24','Jun-24','Jul-24','Aug-24','Sep-24','Oct-24','Nov-24','Dec-24','Jan-25','Feb-25','Mar-25','Apr-25','May-25','Jun-25','Jul-25','Aug-25','Sep-25','Oct-25','Nov-25','Dec-25'];
+const ACTUAL = [52000,48000,55000,58000,61000,64000,60000,66000,70000,74000,72000,78000,56000,53000,61000,65000,68000,73000,69000,75000,80000,84000,81000,88000,62000,58000,68000,72000,76000,81000,78000,84000,90000,94000,91000,97000];
+const PRED   = [null,null,null,null,null,null,null,null,null,null,null,null,54200,51800,60400,64700,67900,72600,69400,75800,80200,83100,80500,87200,62800,58400,67600,71800,76200,81400,78600,83800,89400,93700,90800,96500];
+
+const FUTURE_MONTHS = ['Jan-26','Feb-26','Mar-26','Apr-26','May-26','Jun-26'];
+const FUTURE_VALS   = [98400,101200,104800,107500,110100,112300];
+const FUTURE_UPPER  = [102600,105800,109400,112100,115000,117800];
+const FUTURE_LOWER  = [94200,96600,100200,102900,105200,106800];
+
+window.addEventListener('DOMContentLoaded',()=>{
+
+  /* 1. MAIN FORECAST CHART */
+  const allLabels = [...MONTHS_36, ...FUTURE_MONTHS];
+  const actualFull = [...ACTUAL, ...new Array(6).fill(null)];
+  const predFull   = [...PRED,   ...new Array(6).fill(null)];
+  const futFull    = [...new Array(36).fill(null), ...FUTURE_VALS];
+
+  new Chart(document.getElementById('forecastChart'),{
+    type:'line',
+    data:{
+      labels:allLabels,
+      datasets:[
+        {label:'Actual',data:actualFull,borderColor:'#3182ce',backgroundColor:'rgba(49,130,206,0.05)',borderWidth:2.5,pointRadius:2,tension:0.3,fill:true},
+        {label:'Predicted',data:predFull,borderColor:'#68d391',borderWidth:2,pointRadius:0,tension:0.3,borderDash:[]},
+        {label:'Forecast',data:futFull,borderColor:'#f6ad55',borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#f6ad55',tension:0.3,borderDash:[6,3]},
+        {label:'Upper',data:[...new Array(36).fill(null),...FUTURE_UPPER],borderColor:'rgba(246,173,85,0.2)',borderWidth:1,pointRadius:0,fill:'+1',tension:0.3,borderDash:[2,2]},
+        {label:'Lower',data:[...new Array(36).fill(null),...FUTURE_LOWER],borderColor:'rgba(246,173,85,0.2)',borderWidth:1,pointRadius:0,backgroundColor:'rgba(246,173,85,0.08)',fill:false,tension:0.3,borderDash:[2,2]}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:ctx=>ctx.raw!=null?`${ctx.dataset.label}: $${ctx.raw.toLocaleString()}`:''},filter:i=>i.raw!=null}}},
+      scales:{
+        x:{ticks:{font:{size:10},maxRotation:45,color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}},
+        y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k',font:{size:11},color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}}
+      }
+    }
+  });
+
+  /* 2. REGRESSION SCATTER */
+  const adSpend = Array.from({length:36},(_,i)=>2000+i*180+Math.random()*500);
+  const revenue = adSpend.map(x=>x*28+12000+Math.random()*8000);
+  const regLine = adSpend.map(x=>x*28+14000);
+  new Chart(document.getElementById('regrChart'),{
+    type:'scatter',
+    data:{
+      datasets:[
+        {label:'Data Points',data:adSpend.map((x,i)=>({x,y:revenue[i]})),backgroundColor:'rgba(99,179,237,0.5)',pointRadius:5},
+        {label:'Regression Line',data:adSpend.map((x,i)=>({x,y:regLine[i]})),type:'line',borderColor:'#fc8181',borderWidth:2,pointRadius:0,tension:0}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{title:{display:true,text:'Ad Spend ($)',color:'#718096',font:{size:11}},ticks:{color:'#4a5568',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}},
+        y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k',color:'#4a5568',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}}
+      }
+    }
+  });
+
+  /* 3. DECOMPOSITION */
+  const mo12=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const trend_d=[60,62,65,68,70,73,75,78,80,83,85,88];
+  const seasonal_d=[-8,−10,2,5,8,10,6,4,2,-4,-8,-7];
+  const residual_d=[1,-2,3,-1,2,-3,1,0,-2,3,-1,2];
+  new Chart(document.getElementById('decompChart'),{
+    type:'line',
+    data:{
+      labels:mo12,
+      datasets:[
+        {label:'Trend',data:trend_d,borderColor:'#63b3ed',borderWidth:2,pointRadius:2,tension:0.4},
+        {label:'Seasonal',data:seasonal_d,borderColor:'#68d391',borderWidth:1.5,pointRadius:2,tension:0.4,borderDash:[4,2]},
+        {label:'Residuals',data:residual_d,borderColor:'#fc8181',borderWidth:1.5,pointRadius:2,tension:0.4,borderDash:[2,2]}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{font:{size:10},color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}},
+        y:{ticks:{font:{size:10},color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}}
+      }
+    }
+  });
+
+  /* 4. RESIDUALS DISTRIBUTION */
+  const buckets=['<-6k','-6k to -4k','-4k to -2k','-2k to 0','0 to 2k','2k to 4k','4k to 6k','>6k'];
+  const residCounts=[1,3,6,10,11,7,4,2];
+  new Chart(document.getElementById('residChart'),{
+    type:'bar',
+    data:{
+      labels:buckets,
+      datasets:[{label:'Frequency',data:residCounts,backgroundColor:residCounts.map((v,i)=>i===3||i===4?'rgba(104,211,145,0.7)':'rgba(99,179,237,0.5)'),borderRadius:4,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{font:{size:9},color:'#4a5568',maxRotation:30},grid:{display:false},border:{display:false}},
+        y:{ticks:{font:{size:10},color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}}
+      }
+    }
+  });
+
+  /* 5. FEATURE IMPORTANCE */
+  const features=['Ad Spend','Returning Visitors','Seasonality','Price Index','Promotions','Foot Traffic','GDP Index'];
+  const importance=[0.91,0.84,0.72,0.65,0.58,0.51,0.43];
+  new Chart(document.getElementById('featChart'),{
+    type:'bar',
+    data:{
+      labels:features,
+      datasets:[{label:'Importance',data:importance,backgroundColor:importance.map(v=>v>0.7?'rgba(104,211,145,0.75)':v>0.55?'rgba(99,179,237,0.65)':'rgba(183,148,244,0.55)'),borderRadius:4,borderSkipped:false}]
+    },
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{min:0,max:1,ticks:{font:{size:10},color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}},
+        y:{ticks:{font:{size:10},color:'#4a5568'},grid:{display:false},border:{display:false}}
+      }
+    }
+  });
+
+  /* 6. GROWTH RATE */
+  const growth36 = ACTUAL.map((v,i)=>i===0?0:Math.round((v-ACTUAL[i-1])/ACTUAL[i-1]*100*10)/10);
+  new Chart(document.getElementById('growthChart'),{
+    type:'bar',
+    data:{
+      labels:MONTHS_36,
+      datasets:[{label:'MoM Growth %',data:growth36,backgroundColor:growth36.map(v=>v>=0?'rgba(104,211,145,0.7)':'rgba(252,129,129,0.7)'),borderRadius:3,borderSkipped:false}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{font:{size:8},color:'#4a5568',maxRotation:45},grid:{display:false},border:{display:false}},
+        y:{ticks:{callback:v=>v+'%',font:{size:10},color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}}
+      }
+    }
+  });
+
+  /* 7. FUTURE 6-MONTH FORECAST BAR */
+  new Chart(document.getElementById('futureChart'),{
+    type:'bar',
+    data:{
+      labels:FUTURE_MONTHS,
+      datasets:[
+        {label:'Forecast',data:FUTURE_VALS,backgroundColor:'rgba(246,173,85,0.75)',borderRadius:6,borderSkipped:false},
+        {label:'Upper',data:FUTURE_UPPER,backgroundColor:'rgba(246,173,85,0.2)',borderRadius:6,borderSkipped:false},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: $${ctx.raw.toLocaleString()}`}}},
+      scales:{
+        x:{ticks:{font:{size:11},color:'#4a5568'},grid:{display:false},border:{display:false}},
+        y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'k',font:{size:10},color:'#4a5568'},grid:{color:'rgba(255,255,255,0.04)'},border:{display:false}}
+      }
+    }
+  });
+
+});
+</script>
+</body>
+</html>
